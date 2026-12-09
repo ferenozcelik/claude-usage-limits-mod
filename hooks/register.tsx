@@ -81,9 +81,9 @@ export const register: Register = on => {
 
   on('session.start', async ($, e, next) => {
     const u = await $.session.usage()
-    await update($, limits, c => mergeLimits(c, u.rateLimits))
+    await update($, limits, c => mergeLimits(c, u.rateLimits, true))
     await update($, ctxAtom, () => u.context)
-    await push($, u.rateLimits)
+    await push($, u.rateLimits, true)
     await pull($)
     $.clock.every(PULL_MS, () => void pull($).catch(() => {}))
     return next(e)
