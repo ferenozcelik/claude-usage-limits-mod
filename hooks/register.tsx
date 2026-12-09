@@ -43,12 +43,12 @@ const pull = async ($: any) => {
   const shared = (await $.store.get('shared').catch(() => undefined)) as Shared | undefined
   if (!shared) return
   const cur = await read($, limits)
-  if (!sameLimits(cur, mergeLimits(cur, shared.limits))) await update($, limits, c => mergeLimits(c, shared.limits))
+  if (!sameLimits(cur, mergeLimits(cur, shared.limits, true))) await update($, limits, c => mergeLimits(c, shared.limits, true))
 }
-const push = async ($: any, rateLimits: Limit[]) => {
+const push = async ($: any, rateLimits: Limit[], newer = false) => {
   if (rateLimits.length === 0) return
   const shared = (await $.store.get('shared').catch(() => undefined)) as Shared | undefined
-  const merged = mergeLimits(shared?.limits ?? [], rateLimits)
+  const merged = mergeLimits(shared?.limits ?? [], rateLimits, newer)
   if (shared && sameLimits(shared.limits, merged)) return
   await $.store.set('shared', { limits: merged } satisfies Shared).catch(() => {})
 }
@@ -91,8 +91,8 @@ export const register: Register = on => {
 
   on('session.measure', async ($, e, next) => {
     if (e.changed.includes('rateLimits')) {
-      await update($, limits, c => mergeLimits(c, e.rateLimits))
-      await push($, e.rateLimits)
+      await update($, limits, c => mergeLimits(c, e.rateLimits, true))
+      await push($, e.rateLimits, true)
     }
     if (e.changed.includes('context')) await update($, ctxAtom, () => e.context)
     return next(e)
